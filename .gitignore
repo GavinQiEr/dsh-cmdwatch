@@ -3,3 +3,5 @@ node_modules/
 *.tgz
 .cmdmon-*.log
 .tee*.log
+# 上架/预览素材：本地保留，不进版本控制（避免 git add -A 再次误提交约 525KB）
+design/

@@ -4,7 +4,7 @@
 
 [中文](README.md) | [English](README.en.md)
 
-**DSH Target**：`>=0.1.0-rc.6 <0.2.0`（已在 0.1.1-rc.2 验证）
+**DSH Target**：`>=0.1.1-rc.2 <0.3.0`（0.1.1-rc.2 与 0.2.x 均验证）
 
 > DSH 目前处于 developer preview，官方明示会有破坏性变更（breaking changes）。
 > 本插件兼容区间与版本跟进记录见 `CHANGELOG.md`。
@@ -29,7 +29,7 @@ dsh plugin --profile web add github:GavinQiEr/dsh-cmdwatch
 | git 仓库（完整 URL） | `dsh plugin --profile web add https://github.com/GavinQiEr/dsh-cmdwatch.git` |
 | 指定分支/提交 | `dsh plugin --profile web add github:GavinQiEr/dsh-cmdwatch#main` |
 | 本地目录（开发调试） | `dsh plugin --profile web add /path/to/dsh-cmdwatch` |
-| tarball 打包 | `dsh plugin --profile web add ./dsh-cmdwatch-0.3.2.tgz` |
+| tarball 打包 | `dsh plugin --profile web add ./dsh-cmdwatch-0.5.15.tgz` |
 
 > npm 方式需先 `npm publish`（见下方构建说明）；未发布前请用 git / 本地目录 / tarball 方式。
 
@@ -48,6 +48,8 @@ dsh plugin --profile web add github:GavinQiEr/dsh-cmdwatch
   自动展开**（执行中无需点击即可看输出，输出区放宽到 40vh，**原始命令默认折叠**、点击才展开）；
   完成后在主表**停留 5 秒**，再自动折叠进下方「已完成 (N)」组（默认收起，点击标题展开）
 - **自动滚动**：输出区自动滚到最新一行，焦点始终停在最新输出
+- **面板位置**：底部（输入框下方）或右侧悬浮栏，头部 `↕` 切换（localStorage 记忆）；
+  右侧栏可折叠（面板左边缘 `»` 标签），折叠后屏幕右缘露出 `«` 重新展开
 - **长命令缩短**：压平换行、前 60% + … + 尾部 40%，悬停查看全文
 - **命令净化**：dsh 自主拼出的命令若带收集型管道（`| Select-Object -Last N`、
   `| tail -n N`）或输出重定向（`| Out-File`、`>`）等阻断实时流的段，插件自动
@@ -122,7 +124,7 @@ GET /cmdmon/wait?timeout_ms=N[&session=<id>]        # 不带 key：等待可见�
 
 ```powershell
 # 零预估等待任务完成（key 形如 job:pwsh-3 或 tool:call_xxx）
-$r = Invoke-RestMethod 'http://127.0.0.1:3080/cmdmon/wait?key=job:pwsh-3&timeout_ms=600000'
+$r = Invoke-RestMethod 'http://127.0.0.1:<端口>/cmdmon/wait?key=job:pwsh-3&timeout_ms=600000'
 if (-not $r.timedOut) { "任务结束：$($r.record.status)（$($r.record.detail)）" }
 ```
 
@@ -131,8 +133,8 @@ if (-not $r.timedOut) { "任务结束：$($r.record.status)（$($r.record.detail
 ```sh
 npm install
 npm run build:client   # esbuild 打包 client/index.jsx → client/client.js
-npm test               # 单测 + 宿主集成测试（222 用例：命令净化 108 / owner 登记 32 / 会话隔离 25 / 面板列表 29 / 宿主时序 28）
-npm pack               # 产出 dsh-cmdwatch-0.5.11.tgz
+npm test               # 单测 + 宿主集成测试（244 用例：命令净化 108 / owner 登记 32 / 会话隔离 25 / 面板列表 42 / 宿主时序 28 / 精确等待 9）
+npm pack               # 产出 dsh-cmdwatch-0.5.15.tgz
 ```
 
 发布到 npm（可选，便于收录与安装）：
@@ -151,10 +153,11 @@ npm publish            # 发布 dsh-cmdwatch
 - 命令净化在 `tools/execute` 阶段、权限检查（`tools/pre-execute`）之后改写命令
   ——只**插入 Tee 管道**（落盘日志）并注入环境变量，不改变运行的程序、参数与
   原管道语义（`-Last`、`Out-File`、`Get-Content` 等工具结果不变）。
-- **后台任务会显示两条记录**：带「工具」类型徽标的工具调用行（输出只有
-  `started background job ...`）与带「任务」类型徽标的任务行——**实时输出只进
-  任务行**（无管道时走 jobs 通道、有管道时走 Tee 日志），展开任务行查看。前台
-  命令只有一条工具记录，执行中实时输出就在该行，完成后日志文件自动删除。
+- **后台任务只显示一条「任务」行**：父级「工具」行（内容只有 `started background
+  job ...`）在任务行存在时自动隐藏，避免同一命令出现两行；实时输出只进任务行
+  （无管道时走 jobs 通道、有管道时走 Tee 日志）。警告/原始命令/备注都已继承到任务行，
+  任务行被清掉后父行会自然重现。前台命令只有一条工具记录，执行中实时输出就在该行，
+  完成后日志文件自动删除。
 - 排查实时流问题时，开 `debug: true` 看宿主终端 `[cmdmon]` 日志，或用
   `/cmdmon/snapshot?all=1` 读 `diagEvents`（面板用的请求一律带 `session=<id>`，不带
   `session` 时端点只返回无会话归属的记录，避免串会话）；面板展开行也会给出诊断提示。

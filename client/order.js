@@ -64,6 +64,28 @@ function partitionRecords(records, now, lingerMs = DONE_LINGER_MS) {
 }
 
 /**
+ * 隐藏"后台任务的父级工具行"。
+ *
+ * 一次后台任务会同时产生两条记录：父级 `tool:<callId>`（内容只有
+ * `started background job ...`）与子级 `job:<jobId>`（真正的实时输出）。任务行带
+ * `parentCallId` 指回父调用，因此可把父行隐藏，避免同一命令显示两行。
+ * 任务行被清空/裁剪后父行会自然重现（不丢信息：warnings/notes/原始命令都已继承到任务行）。
+ * @param {Array<object>} records
+ * @returns {Array<object>} 过滤后的数组（无父行可隐藏时原样返回）
+ */
+function withoutBackgroundParents(records) {
+  const list = Array.isArray(records) ? records : [];
+  const parents = new Set();
+  for (const r of list) {
+    if (r && r.kind === 'job' && typeof r.parentCallId === 'string' && r.parentCallId.length > 0) {
+      parents.add('tool:' + r.parentCallId);
+    }
+  }
+  if (parents.size === 0) return list;
+  return list.filter((r) => !(r && r.kind === 'tool' && parents.has(r.key)));
+}
+
+/**
  * 自动展开的目标选择。
  *
  * 后台任务会同时产生**两条运行中记录**：
@@ -103,4 +125,4 @@ function toggleExpanded(current, key) {
   return current === key ? null : key;
 }
 
-export { DONE_LINGER_MS, isLiveRecord, recordDoneAt, sortRecords, partitionRecords, pickAutoExpandTarget, nextAutoExpand, toggleExpanded };
+export { DONE_LINGER_MS, isLiveRecord, recordDoneAt, sortRecords, partitionRecords, withoutBackgroundParents, pickAutoExpandTarget, nextAutoExpand, toggleExpanded };

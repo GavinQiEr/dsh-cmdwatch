@@ -1,16 +1,15 @@
 # dsh-cmdwatch — Command Window
 
-Real-time visibility into the commands dsh launches and their output, so you
-can watch foreground and background execution progress without pausing the
-conversation to ask dsh about it.
+Real-time visibility into the commands dsh launches and their output, so you can
+watch foreground and background execution progress without pausing the
+conversation.
 
 [中文](README.md) | [English](README.en.md)
 
-**DSH Target**: `>=0.1.0-rc.6 <0.2.0` (verified on 0.1.1-rc.2)
+**DSH Target**: `>=0.1.1-rc.2 <0.3.0` (verified on 0.1.1-rc.2 and 0.2.x)
 
-> DSH is currently in developer preview; the official docs state that
-> breaking changes are expected. The compatibility range and version tracking
-> for this plugin live in `CHANGELOG.md`.
+> DSH is in developer preview; breaking changes are expected. The compatibility
+> range and version tracking for this plugin live in `CHANGELOG.md`.
 
 ## Install
 
@@ -20,10 +19,10 @@ conversation to ask dsh about it.
 dsh plugin --profile web add github:GavinQiEr/dsh-cmdwatch
 ```
 
-> If `dsh` is not on your PATH, use `npx '@deepseek-ai/dsh' plugin --profile web add ...` instead.
+> If `dsh` is not on your PATH, use `npx '@deepseek-ai/dsh' plugin --profile web add ...`.
 
-After installing, restart the web profile (`dsh web`); a "命令监视" panel
-appears above the composer.
+Restart the web profile (`dsh web`) after installing; a "命令监视" panel appears
+above the composer.
 
 ### Alternative installs
 
@@ -33,92 +32,161 @@ appears above the composer.
 | git repo (full URL) | `dsh plugin --profile web add https://github.com/GavinQiEr/dsh-cmdwatch.git` |
 | specific branch/commit | `dsh plugin --profile web add github:GavinQiEr/dsh-cmdwatch#main` |
 | local directory (dev) | `dsh plugin --profile web add /path/to/dsh-cmdwatch` |
-| packed tarball | `dsh plugin --profile web add ./dsh-cmdwatch-0.3.2.tgz` |
-
-> The npm method requires `npm publish` first (see Build below); until then use
-> the git / local directory / tarball methods.
+| packed tarball | `dsh plugin --profile web add ./dsh-cmdwatch-0.5.15.tgz` |
 
 ## Features
 
-- **Background jobs** (`run_in_background: true`): **live progress stream** — the
-  command line, progress, status and timestamps scroll in line by line; click a
-  row to expand the full output.
-- **Foreground commands** (pwsh/bash and other tool calls): the command appears
-  in the panel the moment it is issued (blinking blue dot while running) and
-  shows its full output when it completes.
-- **Per-session isolation**: each session's panel shows only its own commands;
-  different sessions never share content.
+- **Background jobs** (`run_in_background: true`): **live progress stream** —
+  command line, progress, status and timestamps scroll line by line; click a row
+  to expand the full output.
+- **Foreground commands** (pwsh/bash): the command appears the moment it is
+  issued and **streams live too** — the plugin injects `Tee-Object`/`tee`, polls
+  the log file, and keeps the original pipeline semantics (when the command has
+  `Select-Object -Last`/`Out-File`/… pipes, the Tee is inserted **before** them,
+  so the tool result is unchanged).
+- **Per-session isolation**: the panel only shows **this session's** commands
+  (foreground + background). Other sessions never leak in — the right sidebar
+  lives in a root-scope slot (`shell.overlay`) with no session share, so the
+  panel relays the session id from a session-scoped mount; with no id it stays
+  empty instead of degrading to "show everything". **Switching sessions clears
+  and reloads the panel immediately**, and switching back still shows that
+  session's history.
 - **Live stream**: enabled by default — the plugin polls background job output
-  deltas every 500ms and pushes them to the panel.
-- **Auto-scroll**: the output area scrolls to the newest line automatically, so
-  focus always stays on the latest output.
-- **Long-command shortening**: whitespace is flattened, long commands are shown
-  as first 60% + … + last 40%; hover for the full text.
-- **Command sanitizing**: when dsh issues a background command with a buffering
-  pipeline (`| Select-Object -Last N`, `| tail -n N`, …) that would block live
-  progress, the plugin strips it and injects `PYTHONUNBUFFERED` before dispatch;
-  the panel shows a `改` (rewritten) badge with the original command, and a yellow
-  `⚠` badge for patterns that are only warned about (`-First` / `head`).
+  every 500ms.
+- **Live-first ordering / auto-expand / archive**: running/stopping records are
+  pinned to the top and the **topmost one expands automatically** (output area
+  grows to 40vh; the original command is collapsed by default and expands on
+  click). Finished records stay in the main list for 5s, then fold into the
+  "已完成 (N)" group below (collapsed by default).
+- **Auto-scroll**: the output area scrolls to the newest line automatically.
+- **Panel position**: bottom (below the composer) or a floating right sidebar,
+  toggled with `↕` in the header (persisted in localStorage). The right sidebar
+  can be collapsed with the `»` tab on its left edge; when collapsed, a `«` tab
+  at the screen edge reopens it.
+- **Long-command shortening**: whitespace is flattened, long commands show first
+  60% + … + last 40%; hover for the full text.
+- **Command sanitizing**: when dsh issues a command with a collecting pipeline
+  (`| Select-Object -Last N`, `| tail -n N`), an output redirect (`| Out-File`,
+  `>`), a filter (`Select-String`, `grep`, `Where-Object`, `Format-*`,
+  `ConvertTo-*`, `Out-String`, `wc`) or an early-terminating pipe (`-First`,
+  `head`), the plugin inserts `Tee-Object`/`tee` **before the earliest such
+  segment** and injects `PYTHONUNBUFFERED`. The panel gets the full progressive
+  output while **the original pipeline semantics are preserved** (`-Last N` still
+  returns the last N lines, `Out-File` still writes the file). Multi-statement /
+  multi-line commands are covered **per top-level statement** (`;` or newline).
+  Only real problems surface as a yellow `⚠`; routine notes ("Tee inserted",
+  "live capture", "env injected") live in the hover tooltip and one grey line in
+  the expanded row.
 
 ## Foreground vs background: which to use
 
 | Execution mode | Live progress | Notes |
 | --- | --- | --- |
-| **Background job** `run_in_background: true` | ✅ streaming | Uses the official `jobs` channel; the plugin polls every 500ms. **Recommended for long commands (pytest, builds, scripts)** |
-| **Foreground command** (default) | ❌ shown on completion | Intermediate output stays inside the shell process and cannot be streamed by the framework; the full result still appears when done |
+| **Background job** `run_in_background: true` | ✅ streaming | Without collecting/redirect segments the plugin reads the official `jobs` channel; with them it inserts a Tee and polls the file. **Recommended for long commands (pytest, builds, scripts)** |
+| **Foreground command** (default) | ✅ streaming (Tee capture) | The plugin inserts `Tee-Object`/`tee` and polls the log; Tee goes before collecting/redirect segments, so **the tool result is unchanged** (e.g. `-Last 3` still returns the last 3 lines) |
 
-**To watch progress live (e.g. pytest), always use a background job**:
+Both modes work for live progress:
 
 ```powershell
-# Ask dsh to run with run_in_background: true — the panel streams pytest output live
+# Foreground (default): the plugin inserts a Tee, the panel scrolls live,
+# and dsh still receives the original result.
 python -m pytest tests/... -q
 ```
 
-> ⚠️ Since 0.3.0 the plugin strips collecting pipelines (`| Select-Object -Last N`
-> / `| tail -n N`) and injects `PYTHONUNBUFFERED` for background commands, so live
-> progress is no longer blocked by them; rewritten rows carry a `改` badge (hover /
-> expand to see the original). To disable rewriting, set `rewrite: false` in the
-> bundle config (warnings only).
+> ⚠️ The plugin injects `Tee-Object`/`tee` before execution; output is written to
+> `.cmdmon-<callId>.log` in the workdir (or the temp dir) and polled for live
+> display; the file is deleted when the command finishes. Statements that cannot
+> be safely piped (assignments/`export`, control flow, `if`/`foreach` blocks) are
+> skipped — such calls get their full output filled in from the tool result at
+> completion. Set `rewrite: false` (background) or `foregroundStream: false`
+> (foreground) to disable wrapping.
 
 ## Configuration
 
 | Key | Default | Description |
 | --- | --- | --- |
-| `rewrite` | `true` | Strip collecting pipelines from background commands |
+| `rewrite` | `true` | Insert a Tee for background commands with collecting/redirect segments |
 | `pythonUnbuffered` | `true` | Inject `PYTHONUNBUFFERED` when python is detected |
-| `warn` | `true` | Show panel warnings for collecting/terminating pipelines |
+| `foregroundStream` | `true` | Insert a Tee for foreground commands and stream live |
+| `warn` | `true` | Show panel warnings for collecting/redirect/terminating pipelines |
 | `debug` | `false` | Print `[cmdmon]` diagnostic logs to the host terminal (troubleshooting) |
+
+Add `config` to the plugin entry in `cordis.patch.yml`:
+
+```yaml
+- insert:
+    - id: dsh-cmdwatch
+      name: dsh-cmdwatch
+      config:
+        rewrite: false   # example: warn only, never rewrite
+```
+
+## Precise wait API (`/cmdmon/wait`)
+
+A main process waiting on a child process usually has to guess a duration.
+`job_output`'s `wait: true` is event-driven but only available to the **job
+owner** and capped at 30s by default. This endpoint turns "zero-estimate waiting"
+into a primitive any process/session can use:
+
+```
+GET /cmdmon/wait?key=<record key>&timeout_ms=N[&session=<id>|&all=1]
+GET /cmdmon/wait?timeout_ms=N[&session=<id>]   # no key: wait until nothing is running
+```
+
+- Returns **immediately** once the record reaches a terminal status
+  (`completed`/`failed`/`killed`); keeps waiting if the record does not exist
+  yet (can wait for a job that is about to start)
+- `timeout_ms` defaults to 600000 (10 min), capped at 3600000 (1 h); on timeout
+  the body has `timedOut: true`
+- Same session-isolation rules as `/cmdmon/snapshot`; polling stops when the
+  client disconnects
+- The body includes `record` (same fields as the panel: `status`, `finishedAt`,
+  `output`, …)
+
+```powershell
+# Zero-estimate wait (key looks like job:pwsh-3 or tool:call_xxx)
+$r = Invoke-RestMethod 'http://127.0.0.1:<port>/cmdmon/wait?key=job:pwsh-3&timeout_ms=600000'
+if (-not $r.timedOut) { "done: $($r.record.status) ($($r.record.detail))" }
+```
 
 ## Build (developers)
 
 ```sh
 npm install
 npm run build:client   # esbuild bundles client/index.jsx → client/client.js
-npm pack               # produces dsh-cmdwatch-0.3.2.tgz
+npm test               # unit + host integration tests (244 cases: sanitizer 108 / owner registry 32 / session 25 / panel list 42 / host timing 28 / precise wait 9)
+npm pack               # produces dsh-cmdwatch-0.5.15.tgz
 ```
 
-Publish to npm (optional, helps discovery and installation):
+Publish to npm (optional):
 
 ```sh
 npm login
-npm publish            # publishes dsh-cmdwatch
+npm publish
 ```
 
 ## Notes
 
-- While "live stream" is on, the plugin consumes the background job's output
-  deltas, so dsh's own `job_output` tool will read empty increments
-  (`(no new output)`). This is a deliberate trade-off: the plugin watches the
-  output for you, so you don't have to pause the conversation to have dsh
-  check progress. If you need dsh to read the output itself, turn off the
-  live-stream switch in the panel first.
-- Records live in host-process memory and are cleared on restart (this is a
-  live monitor, not a persistent log).
-- Command sanitizing rewrites only **background** commands
-  (`run_in_background: true`), at the `tools/execute` stage after the
-  `tools/pre-execute` permission gate — it only strips the buffering pipeline
-  tail and injects an environment variable, never changing the program or its
-  arguments; foreground commands are untouched.
+- With "live stream" on, the plugin consumes background job output deltas, so
+  dsh's `job_output` reads empty increments (`(no new output)`) — a deliberate
+  trade-off: the plugin watches the output so you don't have to pause the
+  conversation. Turn the live-stream switch off if dsh must read the output.
+- Records live in host-process memory and are cleared on restart (live monitor,
+  not a persistent log).
+- Sanitizing happens at `tools/execute`, after the `tools/pre-execute`
+  permission gate — it only inserts a Tee pipe and injects env vars, never
+  changing the program, arguments, or the original pipeline semantics.
+- **A background job shows a single "task" row**: the parent tool row (whose
+  output is just `started background job ...`) is hidden while the task row
+  exists, so the same command never appears twice. Warnings/original command/
+  notes are inherited by the task row, and the parent row reappears if the task
+  row is cleared.
+- Troubleshooting: set `debug: true` for `[cmdmon]` logs in the host terminal, or
+  read `diagEvents` from `/cmdmon/snapshot?all=1`; the expanded row also shows
+  diagnostics.
+- Session isolation (enforced on the host): `/cmdmon/snapshot` without `session`
+  returns no session-owned records (`all=1` is diagnostics-only); `/cmdmon/clear`
+  does nothing without an explicit `{ session }` or `{ all: true }`.
 
 ## License
 

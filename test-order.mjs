@@ -1,5 +1,5 @@
 // dsh-cmdwatch 面板排序/分组单测：node test-order.mjs
-import { DONE_LINGER_MS, isLiveRecord, nextAutoExpand, partitionRecords, pickAutoExpandTarget, recordDoneAt, sortRecords, toggleExpanded } from './client/order.js';
+import { DONE_LINGER_MS, isLiveRecord, nextAutoExpand, partitionRecords, pickAutoExpandTarget, recordDoneAt, sortRecords, toggleExpanded, withoutBackgroundParents } from './client/order.js';
 
 let pass = 0, fail = 0;
 const assert = (name, cond) => {
@@ -111,6 +111,19 @@ assert('多个任务行时取最上面那个任务行',
 const picked = pickAutoExpandTarget([toolLive, jobLive]);
 assert('组合：nextAutoExpand 展开的是子级任务行',
   nextAutoExpand({ current: 'tool:call_1', topLiveKey: picked.key, manualCollapsedKey: null }) === 'job:pwsh-1');
+
+// ---- 隐藏后台任务的父级「工具」行 ----
+const parent = { key: 'tool:call_A', kind: 'tool', status: 'completed', startedAt: 100 };
+const child = { key: 'job:pwsh-9', kind: 'job', status: 'running', startedAt: 101, parentCallId: 'call_A' };
+const fgTool = { key: 'tool:call_B', kind: 'tool', status: 'running', startedAt: 102 };
+const orphanJob = { key: 'job:pwsh-8', kind: 'job', status: 'running', startedAt: 99 };
+
+assert('有任务行时隐藏其父级工具行', !withoutBackgroundParents([parent, child]).some((r) => r.key === 'tool:call_A'));
+assert('非父级的工具行保留（前台命令）', withoutBackgroundParents([parent, child, fgTool]).some((r) => r.key === 'tool:call_B'));
+assert('没有任务行时工具行保留', withoutBackgroundParents([fgTool]).length === 1);
+assert('无 parentCallId 的任务行不影响过滤', withoutBackgroundParents([orphanJob, fgTool]).length === 2);
+assert('空/非法输入安全', withoutBackgroundParents([]).length === 0 && withoutBackgroundParents(null).length === 0);
+assert('过滤后顺序不变', withoutBackgroundParents([child, fgTool]).map((r) => r.key).join(',') === 'job:pwsh-9,tool:call_B');
 
 // ---- 单项展开/收起（记录行与"原始命令"共用）----
 assert('点同一条 → 收起', toggleExpanded('k1', 'k1') === null);

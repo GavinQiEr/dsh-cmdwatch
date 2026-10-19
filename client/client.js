@@ -117,6 +117,17 @@ function partitionRecords(records, now, lingerMs = DONE_LINGER_MS) {
     done: done.sort(byStartDesc)
   };
 }
+function withoutBackgroundParents(records) {
+  const list = Array.isArray(records) ? records : [];
+  const parents = /* @__PURE__ */ new Set();
+  for (const r of list) {
+    if (r && r.kind === "job" && typeof r.parentCallId === "string" && r.parentCallId.length > 0) {
+      parents.add("tool:" + r.parentCallId);
+    }
+  }
+  if (parents.size === 0) return list;
+  return list.filter((r) => !(r && r.kind === "tool" && parents.has(r.key)));
+}
 function pickAutoExpandTarget(live) {
   const list = Array.isArray(live) ? live : [];
   if (list.length === 0) return void 0;
@@ -308,7 +319,8 @@ function CmdMonView({ timer, slotProps, position }) {
   (0, import_react.useEffect)(() => {
     if (outRef.current) outRef.current.scrollTop = outRef.current.scrollHeight;
   }, [records, expanded]);
-  const partitioned = partitionRecords([...records.values()], Date.now());
+  const visible = withoutBackgroundParents([...records.values()]);
+  const partitioned = partitionRecords(visible, Date.now());
   const liveItems = [...partitioned.live, ...partitioned.fresh];
   const doneItems = partitioned.done;
   const running = partitioned.live.length;

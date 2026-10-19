@@ -5,7 +5,7 @@
 //       与 dsh-pocket 的 /dsh-pocket 通道同款方案。
 import { createElement as h, useState, useEffect, useRef } from 'react';
 import { pickSessionId, createSessionRelay, sessionSwitchReset } from './session.js';
-import { isLiveRecord, partitionRecords, pickAutoExpandTarget, nextAutoExpand, toggleExpanded } from './order.js';
+import { isLiveRecord, partitionRecords, pickAutoExpandTarget, withoutBackgroundParents, nextAutoExpand, toggleExpanded } from './order.js';
 
 const name = 'dsh-cmdwatch';
 const inject = ['slots', 'connection'];
@@ -198,7 +198,9 @@ function CmdMonView({ timer, slotProps, position }) {
   }, [records, expanded]);
 
   // 运行中/停止中的记录置顶；完成 5 秒后自动折叠进下方「已完成」组（见 client/order.js）
-  const partitioned = partitionRecords([...records.values()], Date.now());
+  // 后台任务会同时有父级「工具」行与子级「任务」行：隐藏冗余的父行（只显示有输出的任务行）
+  const visible = withoutBackgroundParents([...records.values()]);
+  const partitioned = partitionRecords(visible, Date.now());
   const liveItems = [...partitioned.live, ...partitioned.fresh];
   const doneItems = partitioned.done;
   const running = partitioned.live.length;
@@ -380,11 +382,12 @@ function CmdMonView({ timer, slotProps, position }) {
   return panel;
 }
 
-// 面板位置：'top'（输入框上方）/ 'bottom'（输入框下方 composer.dock）/
-//          'sidebar'（右侧悬浮栏，注入 shell.overlay 列表 slot）。
-// 注意：不能注入 'details'——它是 single slot，已被会话的 DetailsPanel 占用，
-// 抢占会导致面板整体消失。'shell.overlay' 是 list 型 overlay 层（可交互、可共存）。
-// 用 localStorage 持久化用户选择；同时注入三个位置，未选中的隐藏。
+// 面板位置：'bottom'（输入框下方 composer.dock）/ 'sidebar'（右侧悬浮栏，注入 shell.overlay）。
+// 注：0.5.0 起不再提供「顶部」——桌面端顶部已有其他 UI，停靠顶部会与其打架；
+// 记住过 'top' 的浏览器会平滑落到「底部」。
+// 不能注入 'details'——它是 single slot，已被会话的 DetailsPanel 占用，抢占会导致面板整体消失。
+// 'shell.overlay' 是 list 型 overlay 层（可交互、可共存）。
+// 用 localStorage 持久化用户选择；两个位置都注入，未选中的隐藏。
 const POSITIONS = {
   top: 'conversation.input.dock',
   bottom: 'conversation.composer.dock',
