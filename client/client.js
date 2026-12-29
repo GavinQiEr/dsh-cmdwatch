@@ -543,7 +543,7 @@ function apply(ctx) {
     document.head.appendChild(tag);
   }
   const slots = ctx.slots;
-  const timer = ctx.get("timer");
+  const timer = ctx.get("std:timer") || ctx.get("timer");
   for (const pos of ["bottom", "sidebar"]) {
     const slotName = POSITIONS[pos];
     ctx.slots.inject(slotName, () => slots.register(

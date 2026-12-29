@@ -6,7 +6,7 @@ conversation.
 
 [中文](README.md) | [English](README.en.md)
 
-**DSH Target**: `>=0.1.1-rc.2 <0.3.0` (verified on 0.1.1-rc.2 and 0.2.x)
+**DSH Target**: `^0.4.0-rc.1` (verified on 0.4.0-rc.1; compatibility hotfix)
 
 > DSH is in developer preview; breaking changes are expected. The compatibility
 > range and version tracking for this plugin live in `CHANGELOG.md`.

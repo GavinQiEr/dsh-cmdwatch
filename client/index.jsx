@@ -415,7 +415,8 @@ function apply(ctx) {
     document.head.appendChild(tag);
   }
   const slots = ctx.slots;
-  const timer = ctx.get('timer');
+  // DSH 0.4.0-alpha.2 起 timer 服务迁到 std:timer；保留旧键兜底
+  const timer = ctx.get('std:timer') ?? ctx.get('timer');
   // 两个位置都注入；CmdMonView 内部根据 active position 决定显示/隐藏，
   // 隐藏的实例直接 return null、不发起轮询（但 hooks 照常运行，会话级实例
   // 因此仍能把 sessionId 交给 relay 供右侧栏实例使用）。

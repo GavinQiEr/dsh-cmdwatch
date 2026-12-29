@@ -4,7 +4,7 @@
 
 [中文](README.md) | [English](README.en.md)
 
-**DSH Target**：`>=0.1.1-rc.2 <0.3.0`（0.1.1-rc.2 与 0.2.x 均验证）
+**DSH Target**：`^0.4.0-rc.1`（已在 0.4.0-rc.1 上验证；兼容修复版）
 
 > DSH 目前处于 developer preview，官方明示会有破坏性变更（breaking changes）。
 > 本插件兼容区间与版本跟进记录见 `CHANGELOG.md`。

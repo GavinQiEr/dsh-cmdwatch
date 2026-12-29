@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased — DSH 0.4 兼容修复
+
+- `engines.dsh` 与 DSH peer 依赖声明改为 `^0.4.0-rc.1`（原为 `<0.3.0`，
+  会被 DSH 0.4.0-rc.1 以 `incompatible-version` 拒绝加载）
+- timer 服务迁移：Host/Client 改用 `ctx.get('std:timer')`，并保留旧 `timer` 键兜底；
+  Host 的 `inject` 增加 `std:timer`（DSH 0.4.0-alpha.2 起 timer 服务键变更）
+- `pwsh_stream` 改为通过 `ctx.get('tools')` / `ctx.get('jobs')` 获取服务，
+  修复真实宿主中因服务未从 `ctx` 属性暴露而静默跳过注册的问题
+- README 的 DSH Target 同步更新
+
 ## 0.5.15
 
 ### 优化：后台任务不再显示冗余的父级「工具」行
