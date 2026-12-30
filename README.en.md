@@ -154,7 +154,7 @@ if (-not $r.timedOut) { "done: $($r.record.status) ($($r.record.detail))" }
 ```sh
 npm install
 npm run build:client   # esbuild bundles client/index.jsx → client/client.js
-npm test               # unit + host integration tests (244 cases: sanitizer 108 / owner registry 32 / session 25 / panel list 42 / host timing 28 / precise wait 9)
+npm test               # unit + host integration tests (255 cases: sanitizer 108 / owner registry 32 / session 25 / panel list 42 / host timing 28 / observer reads 11 / precise wait 9)
 npm pack               # produces dsh-cmdwatch-0.5.15.tgz
 ```
 

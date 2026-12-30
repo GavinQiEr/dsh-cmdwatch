@@ -468,7 +468,7 @@ function CmdMonView({ timer, slotProps, position }) {
         }, "\u2195 " + posLabel),
         (0, import_react.createElement)(
           "label",
-          { className: "cmdmon-stream", title: "\u5F00\u542F\u540E\u63D2\u4EF6\u4E3B\u52A8\u8BFB\u53D6\u540E\u53F0\u4EFB\u52A1\u8F93\u51FA\u6D41\uFF08dsh \u7684 job_output \u53EF\u80FD\u8BFB\u5230\u7A7A\u589E\u91CF\uFF09" },
+      { className: "cmdmon-stream", title: "\u5F00\u542F\u540E\u63D2\u4EF6\u5B9E\u65F6\u8BFB\u53D6\u540E\u53F0\u4EFB\u52A1\u8F93\u51FA\uFF08\u4EC5\u89C2\u5BDF\uFF0C\u4E0D\u5F71\u54CD dsh \u7684 job_output\uFF09\uFF1B\u5173\u95ED\u540E\u4ECD\u5728\u4EFB\u52A1\u7ED3\u675F\u65F6\u663E\u793A\u5B8C\u6574\u8F93\u51FA" },
           (0, import_react.createElement)("input", { type: "checkbox", checked: stream, onChange: (e) => doStream(e.target.checked) }),
           " \u5B9E\u65F6\u6D41"
         ),

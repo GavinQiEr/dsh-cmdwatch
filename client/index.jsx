@@ -342,7 +342,7 @@ function CmdMonView({ timer, slotProps, position }) {
           title: '切换面板位置（底部 / 右侧 循环）',
           onClick: doSwitchPosition
         }, '↕ ' + posLabel),
-        h('label', { className: 'cmdmon-stream', title: '开启后插件主动读取后台任务输出流（dsh 的 job_output 可能读到空增量）' },
+        h('label', { className: 'cmdmon-stream', title: '开启后插件实时读取后台任务输出（仅观察，不影响 dsh 的 job_output）；关闭后仍在任务结束时显示完整输出' },
           h('input', { type: 'checkbox', checked: stream, onChange: (e) => doStream(e.target.checked) }),
           ' 实时流'
         ),

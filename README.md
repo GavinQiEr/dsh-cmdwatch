@@ -133,7 +133,7 @@ if (-not $r.timedOut) { "任务结束：$($r.record.status)（$($r.record.detail
 ```sh
 npm install
 npm run build:client   # esbuild 打包 client/index.jsx → client/client.js
-npm test               # 单测 + 宿主集成测试（244 用例：命令净化 108 / owner 登记 32 / 会话隔离 25 / 面板列表 42 / 宿主时序 28 / 精确等待 9）
+npm test               # 单测 + 宿主集成测试（255 用例：命令净化 108 / owner 登记 32 / 会话隔离 25 / 面板列表 42 / 宿主时序 28 / 观察者读取 11 / 精确等待 9）
 npm pack               # 产出 dsh-cmdwatch-0.5.15.tgz
 ```
 

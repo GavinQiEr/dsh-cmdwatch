@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased — 后台任务输出修复（DSH 0.4 观察者读取）
+
+- 后台任务改用 `jobs.readAt(id, from, owner)` 按绝对字节偏移读取输出环，不再调用
+  消耗性的 `jobs.read`，避免插件轮询抢走模型游标、导致官方 `job_output` 读到空增量
+- 任务终止后仍执行一次最终读取再停止轮询：修复短任务在首次 500ms 轮询前已经
+  `completed` 时被跳过、面板完全无输出的问题；也补回 pump 在结算前最后 drain 的尾部
+- 关闭「实时流」时运行中不读取，但任务结束后仍会读取并显示完整输出
+- 新增 `test-jobsync-readat.mjs` 回归测试（短任务终止、最终 drain、模型游标不受影响、
+  关闭实时流、多会话隔离）
+
 ## Unreleased — DSH 0.4 兼容修复
 
 - `engines.dsh` 与 DSH peer 依赖声明改为 `^0.4.0-rc.1`（原为 `<0.3.0`，

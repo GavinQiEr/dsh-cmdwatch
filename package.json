@@ -30,7 +30,7 @@
   },
   "scripts": {
     "build:client": "node client/build.mjs",
-    "test": "node test-rewrite.mjs && node test-jobsync.mjs && node test-session.mjs && node test-order.mjs && node test-hostsync.mjs && node test-wait.mjs"
+    "test": "node test-rewrite.mjs && node test-jobsync.mjs && node test-session.mjs && node test-order.mjs && node test-hostsync.mjs && node test-jobsync-readat.mjs && node test-wait.mjs"
   },
   "dsh": {
     "bundle": {
